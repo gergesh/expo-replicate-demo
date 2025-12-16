@@ -1,3 +1,9 @@
+/**
+ * Metro configuration for React Native with local replicate package.
+ *
+ * Only handles source file resolution for local development.
+ * No module redirects needed - the library is properly structured.
+ */
 const { getDefaultConfig } = require("expo/metro-config");
 const path = require("path");
 
@@ -5,13 +11,12 @@ const config = getDefaultConfig(__dirname);
 
 const replicateSrc = path.resolve(__dirname, "packages/replicate/src");
 
-// Watch the local packages directory
+// Watch the local packages directory for hot reloading
 config.watchFolders = [
   path.resolve(__dirname, "packages/replicate"),
 ];
 
-// Resolve @trestleinc/replicate to source files, handle $/ path aliases,
-// and redirect browser-only modules to React Native polyfills
+// Resolve @trestleinc/replicate to source files during development
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   // Redirect replicate client to source
   if (moduleName === "@trestleinc/replicate/client") {
@@ -29,46 +34,25 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     };
   }
 
-  // Handle $/ path aliases from replicate package
+  // Handle $/ path alias from replicate package
   if (moduleName.startsWith("$/")) {
-    const relativePath = moduleName.slice(2); // Remove $/
-    // Try .ts first, then .js
-    const tsPath = path.resolve(replicateSrc, relativePath.replace(/\.js$/, ".ts"));
+    const relativePath = moduleName.slice(2).replace(/\.js$/, ".ts");
+    return {
+      filePath: path.resolve(replicateSrc, relativePath),
+      type: "sourceFile",
+    };
+  }
+
+  // Handle .js -> .ts resolution for relative imports within replicate source
+  if (
+    context.originModulePath?.includes("packages/replicate/src") &&
+    moduleName.startsWith("./") &&
+    moduleName.endsWith(".js")
+  ) {
+    const originDir = path.dirname(context.originModulePath);
+    const tsPath = path.resolve(originDir, moduleName.replace(/\.js$/, ".ts"));
     return {
       filePath: tsPath,
-      type: "sourceFile",
-    };
-  }
-
-  // ========================================
-  // React Native Polyfills for browser APIs
-  // ========================================
-
-  // Redirect isomorphic-webcrypto/src/react-native to main package
-  if (moduleName === "isomorphic-webcrypto/src/react-native") {
-    return context.resolveRequest(context, "isomorphic-webcrypto", platform);
-  }
-
-  // Redirect lib0's webcrypto to our polyfill
-  if (moduleName === "lib0/webcrypto") {
-    return {
-      filePath: path.resolve(__dirname, "lib/webcrypto-polyfill.js"),
-      type: "sourceFile",
-    };
-  }
-
-  // Redirect idb-keyval to our MMKV-based replacement
-  if (moduleName === "idb-keyval") {
-    return {
-      filePath: path.resolve(__dirname, "lib/storage/idb-keyval.ts"),
-      type: "sourceFile",
-    };
-  }
-
-  // Redirect y-indexeddb to our MMKV-based replacement
-  if (moduleName === "y-indexeddb") {
-    return {
-      filePath: path.resolve(__dirname, "lib/storage/y-indexeddb.ts"),
       type: "sourceFile",
     };
   }

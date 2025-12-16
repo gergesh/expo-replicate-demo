@@ -1,3 +1,6 @@
+/**
+ * Task collection hook using replicate with MMKV storage.
+ */
 import { createCollection } from "@tanstack/react-db";
 import {
   convexCollectionOptions,
@@ -8,7 +11,7 @@ import {
 import { api } from "../convex/_generated/api";
 import { convexClient } from "./convex";
 import { useMemo } from "react";
-import { mmkvStorageAdapter } from "./storage/offline-transactions";
+import { mmkvStorageAdapter } from "./storage";
 
 export interface Task {
   id: string;
@@ -17,7 +20,6 @@ export interface Task {
 }
 
 // Module-level singleton to prevent multiple collection instances
-// This ensures only one sync process runs, even across component remounts
 let tasksCollection: ConvexCollection<Task>;
 
 export function useTasks() {
@@ -30,7 +32,7 @@ export function useTasks() {
             api: api.tasks,
             collection: "tasks",
             getKey: (task: Task) => task.id,
-            prose: [], // No prose fields for Task
+            prose: [],
             persistence: genericPersistence(mmkvStorageAdapter),
             storageAdapter: mmkvStorageAdapter,
           })
