@@ -28,7 +28,35 @@ function createEvent(type: string): Event {
     cancelable: false,
     defaultPrevented: false,
     timeStamp: Date.now(),
-  }
+  } as Event;
+}
+
+// Polyfill globalThis.dispatchEvent and addEventListener if missing
+const eventListeners: Map<string, Set<EventListener>> = new Map();
+
+if (typeof globalThis.addEventListener !== "function") {
+  (globalThis as any).addEventListener = (type: string, listener: EventListener) => {
+    if (!eventListeners.has(type)) {
+      eventListeners.set(type, new Set());
+    }
+    eventListeners.get(type)!.add(listener);
+  };
+}
+
+if (typeof globalThis.removeEventListener !== "function") {
+  (globalThis as any).removeEventListener = (type: string, listener: EventListener) => {
+    eventListeners.get(type)?.delete(listener);
+  };
+}
+
+if (typeof globalThis.dispatchEvent !== "function") {
+  (globalThis as any).dispatchEvent = (event: Event) => {
+    const listeners = eventListeners.get(event.type);
+    if (listeners) {
+      listeners.forEach((listener) => listener(event));
+    }
+    return true;
+  };
 }
 
 let lastOnlineState: boolean | null = null;
