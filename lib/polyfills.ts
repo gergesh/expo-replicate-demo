@@ -12,6 +12,7 @@
 
 // 1. Random values - must be imported before anything that uses crypto
 import "react-native-get-random-values";
+import "react-native-random-uuid"; // Polyfills crypto.randomUUID()
 
 // 2. Browser APIs - provides window.addEventListener, document, etc.
 import "@expo/browser-polyfill";
