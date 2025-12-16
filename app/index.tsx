@@ -1,6 +1,6 @@
 import { Text, View, TouchableOpacity, StyleSheet } from "react-native";
 import { useLiveQuery } from '@tanstack/react-db';
-import { useTasks, Task } from '../src/useTasks';
+import { useTasks, type Task } from '../lib/useTasks';
 
 export default function TaskList() {
   const collection = useTasks();
