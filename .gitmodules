@@ -1,0 +1,3 @@
+[submodule "packages/replicate"]
+	path = packages/replicate
+	url = git@github.com:gergesh/replicate.git
