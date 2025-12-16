@@ -1,22 +1,36 @@
-import { Text, View, TouchableOpacity, StyleSheet } from "react-native";
-import { useLiveQuery } from '@tanstack/react-db';
-import { useTasks, type Task } from '../lib/useTasks';
+import {
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  FlatList,
+  StyleSheet,
+} from "react-native";
+import { useLiveQuery } from "@tanstack/react-db";
+import { useTasks, type Task } from "../lib/useTasks";
+import { useState } from "react";
 
 export default function TaskList() {
   const collection = useTasks();
-  const { data: tasks, isLoading, isError } = useLiveQuery(collection);
+  const result = useLiveQuery(collection);
+  const tasks = result.data as unknown as Task[];
+  const isLoading = result.isLoading;
+  const isError = result.isError;
+  const [newTaskText, setNewTaskText] = useState("");
 
   const handleCreate = () => {
+    if (!newTaskText.trim()) return;
     collection.insert({
       id: crypto.randomUUID(),
-      text: 'New task',
+      text: newTaskText.trim(),
       isCompleted: false,
     });
+    setNewTaskText("");
   };
 
-  const handleToggle = (id: string, isCompleted: boolean) => {
-    collection.update(id, (draft: Task) => {
-      draft.isCompleted = !isCompleted;
+  const handleToggle = (task: Task) => {
+    collection.update(task.id, (draft: Task) => {
+      draft.isCompleted = !draft.isCompleted;
     });
   };
 
@@ -27,7 +41,7 @@ export default function TaskList() {
   if (isError) {
     return (
       <View style={styles.container}>
-        <Text>Error loading tasks. Please refresh.</Text>
+        <Text style={styles.errorText}>Error loading tasks. Please refresh.</Text>
       </View>
     );
   }
@@ -44,25 +58,52 @@ export default function TaskList() {
     <View style={styles.container}>
       <Text style={styles.title}>Tasks</Text>
 
-      <TouchableOpacity style={styles.addButton} onPress={handleCreate}>
-        <Text style={styles.addButtonText}>Add Task</Text>
-      </TouchableOpacity>
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={styles.input}
+          placeholder="Add a new task..."
+          value={newTaskText}
+          onChangeText={setNewTaskText}
+          onSubmitEditing={handleCreate}
+        />
+        <TouchableOpacity style={styles.addButton} onPress={handleCreate}>
+          <Text style={styles.addButtonText}>Add</Text>
+        </TouchableOpacity>
+      </View>
 
-      {tasks?.map((task) => (
-        <View key={task.id} style={styles.taskRow}>
-          <TouchableOpacity onPress={() => handleToggle(task.id, task.isCompleted)}>
-            <Text style={styles.checkbox}>
-              {task.isCompleted ? '[x]' : '[ ]'}
+      <FlatList<Task>
+        data={tasks}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View style={styles.taskItem}>
+            <TouchableOpacity
+              style={styles.checkbox}
+              onPress={() => handleToggle(item)}
+            >
+              <Text style={styles.checkboxText}>
+                {item.isCompleted ? "✓" : "○"}
+              </Text>
+            </TouchableOpacity>
+            <Text
+              style={[
+                styles.taskText,
+                item.isCompleted && styles.taskTextCompleted,
+              ]}
+            >
+              {item.text}
             </Text>
-          </TouchableOpacity>
-          <Text style={[styles.taskText, task.isCompleted && styles.completedTask]}>
-            {task.text}
-          </Text>
-          <TouchableOpacity onPress={() => handleDelete(task.id)}>
-            <Text style={styles.deleteButton}>Delete</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
+            <TouchableOpacity
+              style={styles.deleteButton}
+              onPress={() => handleDelete(item.id)}
+            >
+              <Text style={styles.deleteButtonText}>×</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>No tasks yet. Add one above!</Text>
+        }
+      />
     </View>
   );
 }
@@ -72,44 +113,80 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     paddingTop: 60,
+    backgroundColor: "#fff",
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: 28,
+    fontWeight: "bold",
     marginBottom: 20,
+  },
+  inputContainer: {
+    flexDirection: "row",
+    marginBottom: 20,
+    gap: 10,
+  },
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
   },
   addButton: {
-    backgroundColor: '#007AFF',
-    padding: 12,
+    backgroundColor: "#007AFF",
+    paddingHorizontal: 20,
     borderRadius: 8,
-    marginBottom: 20,
+    justifyContent: "center",
   },
   addButtonText: {
-    color: 'white',
-    textAlign: 'center',
-    fontWeight: '600',
+    color: "#fff",
+    fontWeight: "600",
+    fontSize: 16,
   },
-  taskRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  taskItem: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: "#eee",
+    gap: 12,
   },
   checkbox: {
-    fontSize: 18,
-    marginRight: 12,
+    width: 28,
+    height: 28,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  checkboxText: {
+    fontSize: 20,
+    color: "#007AFF",
   },
   taskText: {
     flex: 1,
     fontSize: 16,
   },
-  completedTask: {
-    textDecorationLine: 'line-through',
-    color: '#888',
+  taskTextCompleted: {
+    textDecorationLine: "line-through",
+    color: "#999",
   },
   deleteButton: {
-    color: 'red',
-    marginLeft: 12,
+    width: 28,
+    height: 28,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  deleteButtonText: {
+    fontSize: 24,
+    color: "#FF3B30",
+  },
+  emptyText: {
+    textAlign: "center",
+    color: "#999",
+    marginTop: 40,
+  },
+  errorText: {
+    color: "#FF3B30",
+    textAlign: "center",
   },
 });
