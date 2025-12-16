@@ -12,9 +12,9 @@ $ARGUMENTS
 
 First, start the Expo development server:
 
-1. Run `expo start --dev-client --clear` in the background using Bash with `run_in_background: true`
+1. Run `bunx expo start --dev-client --ios` in the background using Bash with `run_in_background: true`
 2. Monitor the output for startup status using TaskOutput with `block: false`
-3. If you see an error indicating the dev client is not installed (e.g., "Unable to find expo-dev-client" or build errors), fall back to `expo run:ios` to build and install the app first
+3. If you see an error indicating the dev client is not installed (e.g., "Unable to find expo-dev-client" or build errors), fall back to `bunx expo run:ios` to build and install the app first
 4. Wait for the bundler to be ready (look for "Metro waiting on" or "Bundler is ready" messages)
 
 ### Step 2: Connect to the iOS Simulator
