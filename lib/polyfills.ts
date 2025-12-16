@@ -20,6 +20,17 @@ import "@expo/browser-polyfill";
 // 3. Network events - polyfill online/offline events for TanStack offline-transactions
 import * as Network from "expo-network";
 
+// React Native doesn't have Event constructor, create a minimal polyfill
+function createEvent(type: string): Event {
+  return {
+    type: type,
+    bubbles: false,
+    cancelable: false,
+    defaultPrevented: false,
+    timeStamp: Date.now(),
+  }
+}
+
 let lastOnlineState: boolean | null = null;
 
 Network.getNetworkStateAsync().then((state) => {
@@ -29,7 +40,7 @@ Network.getNetworkStateAsync().then((state) => {
 Network.addNetworkStateListener((state) => {
   const isOnline = (state.isConnected && state.isInternetReachable) ?? false;
   if (lastOnlineState !== null && lastOnlineState !== isOnline) {
-    globalThis.dispatchEvent(new Event(isOnline ? "online" : "offline"));
+    globalThis.dispatchEvent(createEvent(isOnline ? "online" : "offline"));
   }
   lastOnlineState = isOnline;
 });
