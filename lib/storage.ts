@@ -1,33 +1,40 @@
 /**
- * MMKV-based StorageAdapter for React Native.
+ * AsyncStorage-based StorageAdapter for React Native.
+ *
+ * Works with Expo Go (no native modules required).
  *
  * Used by both:
  * - genericPersistence() for Y.Doc storage
  * - TanStack offline-transactions for transaction queue
  */
-import { MMKV } from "react-native-mmkv";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StorageAdapter } from "@trestleinc/replicate/client";
 
-const storage = new MMKV({ id: "replicate" });
+const PREFIX = "@replicate:";
 
-export const mmkvStorageAdapter: StorageAdapter = {
+export const asyncStorageAdapter: StorageAdapter = {
   get: async (key: string): Promise<string | null> => {
-    return storage.getString(key) ?? null;
+    return AsyncStorage.getItem(PREFIX + key);
   },
 
   set: async (key: string, value: string): Promise<void> => {
-    storage.set(key, value);
+    await AsyncStorage.setItem(PREFIX + key, value);
   },
 
   delete: async (key: string): Promise<void> => {
-    storage.delete(key);
+    await AsyncStorage.removeItem(PREFIX + key);
   },
 
   keys: async (): Promise<string[]> => {
-    return storage.getAllKeys();
+    const allKeys = await AsyncStorage.getAllKeys();
+    return allKeys
+      .filter((k) => k.startsWith(PREFIX))
+      .map((k) => k.slice(PREFIX.length));
   },
 
   clear: async (): Promise<void> => {
-    storage.clearAll();
+    const keys = await AsyncStorage.getAllKeys();
+    const prefixedKeys = keys.filter((k) => k.startsWith(PREFIX));
+    await AsyncStorage.multiRemove(prefixedKeys);
   },
 };

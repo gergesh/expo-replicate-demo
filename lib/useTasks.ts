@@ -11,7 +11,7 @@ import {
 import { api } from "../convex/_generated/api";
 import { convexClient } from "./convex";
 import { useMemo } from "react";
-import { mmkvStorageAdapter } from "./storage";
+import { asyncStorageAdapter } from "./storage";
 
 export interface Task {
   id: string;
@@ -33,8 +33,8 @@ export function useTasks() {
             collection: "tasks",
             getKey: (task: Task) => task.id,
             prose: [],
-            persistence: genericPersistence(mmkvStorageAdapter),
-            storageAdapter: mmkvStorageAdapter,
+            persistence: genericPersistence(asyncStorageAdapter),
+            storageAdapter: asyncStorageAdapter,
           })
         )
       );
