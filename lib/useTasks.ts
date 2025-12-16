@@ -1,11 +1,10 @@
 /**
  * Task collection hook using replicate with AsyncStorage.
  */
-import { createCollection } from "@tanstack/react-db";
+import { createCollection, type Collection } from "@tanstack/react-db";
 import {
   convexCollectionOptions,
-  handleReconnect,
-  type ConvexCollection,
+  genericPersistence,
 } from "@trestleinc/replicate/client";
 import { api } from "../convex/_generated/api";
 import { convexClient } from "./convex";
@@ -19,22 +18,20 @@ export interface Task {
 }
 
 // Module-level singleton to prevent multiple collection instances
-let tasksCollection: ConvexCollection<Task>;
+let tasksCollection: Collection<Task>;
 
 export function useTasks() {
   return useMemo(() => {
     if (!tasksCollection) {
-      tasksCollection = handleReconnect(
-        createCollection(
-          convexCollectionOptions<Task>({
-            convexClient,
-            api: api.tasks,
-            collection: "tasks",
-            getKey: (task: Task) => task.id,
-            prose: [],
-            storage: asyncStorageAdapter,
-          })
-        )
+      tasksCollection = createCollection(
+        convexCollectionOptions<Task>({
+          convexClient,
+          api: api.tasks,
+          collection: "tasks",
+          getKey: (task: Task) => task.id,
+          prose: [],
+          persistence: genericPersistence(asyncStorageAdapter),
+        })
       );
     }
     return tasksCollection;
