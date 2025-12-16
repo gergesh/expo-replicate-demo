@@ -5,14 +5,18 @@
  *
  * Provides:
  * 1. Random values - required by Yjs for client IDs
- * 2. Network events - required for online/offline detection
- * 3. Webcrypto - required by lib0 (Yjs dependency)
+ * 2. Browser APIs - window.addEventListener, document, etc.
+ * 3. Network events - required for online/offline detection
+ * 4. Webcrypto - required by lib0 (Yjs dependency)
  */
 
 // 1. Random values - must be imported before anything that uses crypto
 import "react-native-get-random-values";
 
-// 2. Network events - polyfill online/offline events for TanStack offline-transactions
+// 2. Browser APIs - provides window.addEventListener, document, etc.
+import "@expo/browser-polyfill";
+
+// 3. Network events - polyfill online/offline events for TanStack offline-transactions
 import * as Network from "expo-network";
 
 let lastOnlineState: boolean | null = null;
@@ -29,7 +33,7 @@ Network.addNetworkStateListener((state) => {
   lastOnlineState = isOnline;
 });
 
-// 3. Webcrypto - required by lib0 for hashing
+// 4. Webcrypto - required by lib0 for hashing
 import * as ExpoCrypto from "expo-crypto";
 
 function setupWebCrypto() {
